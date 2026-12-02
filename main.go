@@ -34,6 +34,14 @@ func main() {
 		dato("BD_NOMBRE", "bd_nombre", "db_xchango"),
 		dato("BD_SSL", "bd_ssl", "disable"))
 
+	// clave interna que debe mandar el MID en cada peticion
+	// en el computador sale de conf/app.conf y en Render de la variable CLAVE_SERVICIO
+	// si no esta configurada el CRUD rechaza todo (es mas seguro que dejar pasar todo)
+	controllers.ClaveServicio = dato("CLAVE_SERVICIO", "clave_servicio", "")
+	if controllers.ClaveServicio == "" {
+		fmt.Println("AVISO: no hay CLAVE_SERVICIO configurada, el CRUD va a rechazar todas las peticiones")
+	}
+
 	// sin esto no se puede leer el JSON que llega en POST y PUT
 	// va aqui porque en Render no esta el archivo conf/app.conf
 	beego.BConfig.CopyRequestBody = true

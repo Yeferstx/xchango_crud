@@ -11,3 +11,7 @@ bd_usuario=postgres
 bd_clave=TU_CLAVE
 # disable en el computador, require si la base esta en Neon
 bd_ssl=disable
+
+# clave interna que manda el MID (debe ser igual a la del MID)
+# en Render se pone como variable de entorno CLAVE_SERVICIO
+clave_servicio=xchango_clave_local

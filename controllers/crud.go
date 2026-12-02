@@ -1,6 +1,7 @@
 package controllers
 
 import (
+	"crypto/subtle"
 	"database/sql"
 	"encoding/json"
 	"fmt"
@@ -10,6 +11,24 @@ import (
 
 // conexion a la base, se llena en main.go
 var BD *sql.DB
+
+// clave interna entre el MID y el CRUD (se llena en main.go)
+// el cliente Angular nunca la conoce: solo el MID habla con el CRUD
+var ClaveServicio string
+
+// Prepare se ejecuta antes de cualquier funcion del controlador
+// si la peticion no trae la clave correcta se responde 401 y no se consulta la base
+func (c *CrudController) Prepare() {
+	claveRecibida := c.Ctx.Input.Header("X-Clave-Servicio")
+
+	// se compara con ConstantTimeCompare para no dar pistas por el tiempo que tarda
+	iguales := subtle.ConstantTimeCompare([]byte(claveRecibida), []byte(ClaveServicio))
+
+	if ClaveServicio == "" || iguales != 1 {
+		c.responder(401, []byte(`{"error":"no autorizado: falta la clave del servicio"}`))
+		c.StopRun()
+	}
+}
 
 // un solo controlador sirve para todas las colecciones
 // (usuarios, publicaciones, trueques, etc.)
@@ -40,6 +59,38 @@ func (c *CrudController) Actualizar() {
 // DELETE /usuarios/u1
 func (c *CrudController) Borrar() {
 	c.llamarBD("DELETE", false)
+}
+
+// POST /acceso-admin  con {"email": "...", "clave": "..."}
+// PostgreSQL compara la contraseña con el hash (funcion verificar_admin)
+// el hash nunca sale de la base: si coincide devuelve los datos del admin sin el hash
+// si no coincide responde 404 (el MID lo toma como "correo o contraseña incorrectos")
+func (c *CrudController) AccesoAdmin() {
+	var datos struct {
+		Email string `json:"email"`
+		Clave string `json:"clave"`
+	}
+	err := json.Unmarshal(c.Ctx.Input.RequestBody, &datos)
+	if err != nil || datos.Email == "" || datos.Clave == "" {
+		c.responder(400, []byte(`{"error":"faltan el correo o la clave"}`))
+		return
+	}
+
+	// sql.NullString porque la funcion devuelve NULL cuando no coincide
+	var admin sql.NullString
+	err = BD.QueryRow("SELECT verificar_admin($1, $2)::text", datos.Email, datos.Clave).Scan(&admin)
+	if err != nil {
+		fmt.Println("Error en la base de datos:", err)
+		c.responder(500, []byte(`{"error":"fallo la consulta a la base de datos"}`))
+		return
+	}
+
+	if !admin.Valid {
+		c.responder(404, []byte(`{"error":"correo o clave incorrectos"}`))
+		return
+	}
+
+	c.responder(200, []byte(admin.String))
 }
 
 // la funcion crud() de PostgreSQL hace el trabajo (ver sql/03_crud.sql)
