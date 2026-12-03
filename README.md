@@ -10,7 +10,8 @@ En pgAdmin, crear la base `db_xchango` y ejecutar en este orden (carpeta `sql/`)
 1. `01_esquema.sql`
 2. `02_datos_ejemplo.sql`
 3. `03_crud.sql`
-4. `04_pruebas.sql` (opcional: las pruebas del CRUD, ver abajo)
+4. `06_renovar_catalogo_ejemplo.sql` (renueva las fotos y amplía el catálogo de demostración)
+5. `04_pruebas.sql` (opcional: las pruebas del CRUD, ver abajo)
 
 ## 2. Configurar
 Copiar `conf/app.conf.ejemplo` como `conf/app.conf` y poner la clave de PostgreSQL en `bd_clave`
